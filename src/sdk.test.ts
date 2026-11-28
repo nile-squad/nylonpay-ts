@@ -1838,4 +1838,116 @@ describe("createNylonPay", () => {
       expect(mockSend).not.toHaveBeenCalled();
     });
   });
+
+  describe("sms (custom text on success)", () => {
+    const collectBase = {
+      amount: 1000,
+      currency: "UGX" as const,
+      customer: { name: "Test", phoneNumber: "+256700000000" },
+      description: "Test payment",
+    };
+
+    function testSdk() {
+      return createNylonPay({
+        apiKey: "npk_test",
+        apiSecret: "nps_test",
+        force: true,
+      });
+    }
+
+    it("collectPayment and collectPaymentAndResolve forward the trimmed sms on the wire", async () => {
+      mockSend.mockResolvedValue(
+        Ok({ reference: "test-ref", status: "pending" }),
+      );
+
+      await testSdk().collectPayment({
+        ...collectBase,
+        sms: { message: "  Thanks. Your loan balance is UGX 40,000.  " },
+      });
+      expect(mockSend.mock.calls[0][0].payload.sms).toEqual({
+        message: "Thanks. Your loan balance is UGX 40,000.",
+      });
+
+      mockSend.mockClear();
+      mockSend.mockResolvedValue(Ok(mockTransaction));
+      await testSdk().collectPaymentAndResolve({
+        ...collectBase,
+        sms: { message: "Thanks for paying." },
+      });
+      expect(mockSend.mock.calls[0][0].payload.sms).toEqual({
+        message: "Thanks for paying.",
+      });
+    });
+
+    it("omitted sms is absent from the wire payload", async () => {
+      mockSend.mockResolvedValue(
+        Ok({ reference: "test-ref", status: "pending" }),
+      );
+
+      await testSdk().collectPayment(collectBase);
+
+      expect("sms" in mockSend.mock.calls[0][0].payload).toBe(false);
+    });
+
+    it("accepts a message of exactly 160 characters", async () => {
+      mockSend.mockResolvedValue(
+        Ok({ reference: "test-ref", status: "pending" }),
+      );
+
+      await testSdk().collectPayment({
+        ...collectBase,
+        sms: { message: "a".repeat(160) },
+      });
+
+      expect(mockSend.mock.calls[0][0].payload.sms.message).toHaveLength(160);
+    });
+
+    it("counts the message length in UTF-16 units, so an emoji counts as two", async () => {
+      mockSend.mockResolvedValue(
+        Ok({ reference: "test-ref", status: "pending" }),
+      );
+      const sdk = testSdk();
+
+      await sdk.collectPayment({
+        ...collectBase,
+        sms: { message: "\u{1F600}".repeat(80) },
+      });
+      expect(mockSend).toHaveBeenCalledTimes(1);
+
+      await expect(
+        sdk.collectPayment({
+          ...collectBase,
+          sms: { message: "\u{1F600}".repeat(81) },
+        }),
+      ).rejects.toThrow("sms.message is too long for one SMS");
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("an empty or blank message throws a validation error before any network call", async () => {
+      const sdk = testSdk();
+
+      await expect(
+        sdk.collectPayment({ ...collectBase, sms: { message: "" } }),
+      ).rejects.toThrow("sms.message cannot be empty");
+      await expect(
+        sdk.collectPaymentAndResolve({
+          ...collectBase,
+          sms: { message: "   " },
+        }),
+      ).rejects.toThrow("sms.message cannot be empty");
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("a message over 160 characters throws a validation error before any network call", async () => {
+      const sdk = testSdk();
+
+      await expect(
+        sdk.collectPayment({
+          ...collectBase,
+          sms: { message: "a".repeat(161) },
+        }),
+      ).rejects.toThrow("sms.message is too long for one SMS");
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -15,6 +15,7 @@ import { createSdkError, createTransport, parseError } from "./transport";
 import {
   type BuyAirtimeInput,
   type CollectPaymentInput,
+  type CollectSms,
   type CreateInvoiceInput,
   type GetStatusInput,
   type GetTransactionInput,
@@ -167,6 +168,32 @@ function validateSandboxPrompt(prompt: string | undefined): void {
   }
 }
 
+/** One SMS: the longest custom text we send for a collection. */
+const SMS_MESSAGE_MAX_LENGTH = 160;
+
+/**
+ * Validate the optional custom SMS and return it trimmed, or `undefined` when
+ * the merchant did not ask for one. WHY trim here: the length rule counts the
+ * trimmed text, so the wire carries exactly what was counted. Same role as
+ * {@link validateTestOutcome}: it also covers plain-JS callers and `before*`
+ * hook mutations.
+ */
+function normalizeSms(sms: CollectSms | undefined): CollectSms | undefined {
+  if (sms === undefined) return undefined;
+  const message = typeof sms?.message === "string" ? sms.message.trim() : "";
+  if (message.length === 0) {
+    throwValidation(
+      `sms.message cannot be empty. Write the text to send, up to ${SMS_MESSAGE_MAX_LENGTH} characters.`,
+    );
+  }
+  if (message.length > SMS_MESSAGE_MAX_LENGTH) {
+    throwValidation(
+      `sms.message is too long for one SMS. Use ${SMS_MESSAGE_MAX_LENGTH} characters or fewer.`,
+    );
+  }
+  return { message };
+}
+
 /** Validate that a string value is non-empty. */
 function validateNonEmpty(value: string, fieldName: string): void {
   if (!value || value.trim() === "") {
@@ -212,11 +239,13 @@ function prepareCollectPayload(
   if (input.method === "bank" && !input.bank) {
     throwValidation('bank details are required when method is "bank"');
   }
+  const sms = normalizeSms(input.sms);
 
   return {
     ...input,
     reference,
     customer: { ...input.customer, phoneNumber: normalizedPhone },
+    ...(sms ? { sms } : {}),
   };
 }
 

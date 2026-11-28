@@ -176,6 +176,22 @@ export type BankDetails = {
 };
 
 /**
+ * Your own SMS text for the payer, sent when the collection succeeds. One SMS
+ * per payment, so the text is capped at one SMS (160 characters).
+ */
+export type CollectSms = {
+  /**
+   * The text the payer receives, 1 to 160 characters after trimming. Each SMS
+   * costs 50 UGX from your main UGX wallet before it is sent. If the wallet is
+   * short or SMS is unavailable for your account, the SMS is skipped, nothing
+   * is charged, and the collection is unaffected. A failed collection sends
+   * nothing. With "SMS Notifications" on, this text replaces the standard
+   * success SMS. Sandbox collections never send or charge.
+   */
+  message: string;
+};
+
+/**
  * Input for initiating a collection. The SDK abstracts provider routing,
  * so the merchant only specifies what to collect, from whom, and how.
  */
@@ -195,6 +211,11 @@ export type CollectPaymentInput = {
    * team, or any merchant-defined dimension.
    */
   tags?: string[];
+  /**
+   * Your own SMS to the payer when the collection succeeds. See
+   * {@link CollectSms} for the cost and when it is skipped.
+   */
+  sms?: CollectSms;
   /**
    * Sandbox-only forced outcome: `"success"` always succeeds, `"fail"` always
    * fails, so integration tests can walk both paths on demand. Omit for the
@@ -844,7 +865,7 @@ export interface NylonPaySdk {
    *
    * Auto-generates an idempotency `reference` if omitted. Throws *synchronously*
    * only on invalid input (zero amount, empty phone, bank method without bank
-   * details), programmer errors caught before any network call. A server-side
+   * details, an empty or over-long `sms.message`), programmer errors caught before any network call. A server-side
    * initiation rejection (auth, limit, provider, network, timeout) does **not**
    * throw: the returned instance emits an `"error"` event carrying `reason`
    * and `retryable`, and `wait()` resolves `null`.

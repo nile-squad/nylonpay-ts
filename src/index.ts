@@ -49,6 +49,7 @@ export type {
   BeforePayoutHook,
   BuyAirtimeInput,
   CollectPaymentInput,
+  CollectSms,
   CreateInvoiceInput,
   Currency,
   Customer,
