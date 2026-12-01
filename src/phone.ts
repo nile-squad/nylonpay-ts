@@ -7,7 +7,9 @@
  * - If it is 9 digits (a local number typed without its 0) → prepend the dial code
  *
  * Local `0…` numbers take the dial code for `currency` (UGX 256, KES 254,
- * TZS 255, RWF 250, CDF 243, ZMW 260, XAF 237). Unknown currency uses 256.
+ * TZS 255, RWF 250, CDF 243, ZMW 260, XAF 242). Unknown currency uses 256.
+ * A Republic of Congo number keeps its leading 0: the local `06 123 4567` is
+ * 9 digits, so it becomes `242061234567`.
  * International numbers already carrying a calling code pass through.
  */
 const DIAL_BY_CURRENCY: Readonly<Record<string, string>> = {
@@ -16,7 +18,7 @@ const DIAL_BY_CURRENCY: Readonly<Record<string, string>> = {
   RWF: "250",
   TZS: "255",
   UGX: "256",
-  XAF: "237",
+  XAF: "242",
   ZMW: "260",
 };
 

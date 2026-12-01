@@ -49,7 +49,7 @@ const nylonpay = createNylonPay({
   wait about 2 minutes with `prompt`, so raise `maxPollDurationMs` above that if
   you cap polling.
 - Amounts are integers in the currency's smallest tracked unit (for example `10000`).
-- Supported currencies: `USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`.
+- Supported currencies: `USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`, `XAF`.
 
 ## Result type, read before writing any call
 

@@ -132,7 +132,8 @@ export type Currency =
   | "UGX"
   | "TZS"
   | "RWF"
-  | "CDF";
+  | "CDF"
+  | "XAF";
 
 /**
  * Customer details attached to a payment. The phone number is the primary

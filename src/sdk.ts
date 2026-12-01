@@ -131,7 +131,7 @@ function validatePayoutAmount(amount: number, currency = "UGX"): void {
   }
 }
 
-const NO_NYLON_FLOOR = new Set(["CDF", "KES", "RWF", "TZS"]);
+const NO_NYLON_FLOOR = new Set(["CDF", "KES", "RWF", "TZS", "XAF"]);
 
 function hasNoNylonFloor(currency: string): boolean {
   return NO_NYLON_FLOOR.has(currency.toUpperCase());

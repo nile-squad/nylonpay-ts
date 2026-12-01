@@ -38,12 +38,22 @@ describe("normalizePhone", () => {
     expect(normalizePhone("+254710000000")).toBe("254710000000");
   });
 
-  it("gives local numbers the dial code for Tanzania, Rwanda, DRC, Zambia and Cameroon", () => {
+  it("gives local numbers the dial code for Tanzania, Rwanda, DRC and Zambia", () => {
     expect(normalizePhone("0712345678", "TZS")).toBe("255712345678");
     expect(normalizePhone("0781234567", "RWF")).toBe("250781234567");
     expect(normalizePhone("0812345678", "CDF")).toBe("243812345678");
     expect(normalizePhone("0763456789", "ZMW")).toBe("260763456789");
-    expect(normalizePhone("0671234567", "XAF")).toBe("237671234567");
+  });
+
+  it("gives a Republic of Congo local number 242 and keeps its leading 0", () => {
+    expect(normalizePhone("061234567", "XAF")).toBe("242061234567");
+    expect(normalizePhone("06 123 4567", "XAF")).toBe("242061234567");
+    expect(normalizePhone("051234567", "XAF")).toBe("242051234567");
+  });
+
+  it("passes an international Republic of Congo number through", () => {
+    expect(normalizePhone("+242 06 123 4567", "XAF")).toBe("242061234567");
+    expect(normalizePhone("+242061234567")).toBe("242061234567");
   });
 
   it("gives a 9-digit local number typed without its 0 the dial code", () => {

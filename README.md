@@ -167,10 +167,12 @@ If both are set, `testOutcome` wins. With neither, the sandbox decides on its ow
 
 - **`pending`**, Payout accepted and queued for processing
 - **`processing`**, Payout is being processed
-- **`on_hold`**, Payout waiting on review. Polling continues and it finishes on its own as `successful`, `failed`, or `cancelled`. From a `KES`, `TZS`, `RWF`, or `CDF` wallet it also waits for you to confirm the exchange rate on the dashboard; with no answer within 24 hours it ends `cancelled` and the money returns to your wallet.
+- **`on_hold`**, Payout waiting on review. Polling continues and it finishes on its own as `successful`, `failed`, or `cancelled`.
 - **`successful`**, Payout completed; funds sent to destination
 - **`failed`**, Payout failed; funds refunded to merchant account
 - **`cancelled`**, Payout was cancelled by the merchant
+
+A mobile money payout from a `KES`, `TZS`, `RWF`, `CDF`, or `XAF` wallet goes to a number in that wallet's own country. The SDK refuses a number from another country with the `account` reason; send those from the dashboard, where you confirm the exchange rate.
 
 **Polling and webhooks:** Monitor payout progress by:
 1. Subscribing to `"processing"` events (covers `pending`, `processing`, and `on_hold` states)
@@ -230,8 +232,9 @@ if (result.isOk && result.value.verified) {
 }
 ```
 
-Kenya, Tanzania, Rwanda, and DR Congo numbers work too: pass them with the country
-code (`+254710000000`). A local number starting with `0` is treated as Uganda.
+Kenya, Tanzania, Rwanda, DR Congo, and Republic of Congo numbers work too: pass them
+with the country code (`+254710000000`). A Republic of Congo number keeps its `0`
+after the code (`+242061234567`). A local number starting with `0` is treated as Uganda.
 
 ### createInvoice
 
@@ -277,7 +280,7 @@ app.post("/webhooks", (req, res) => {
 | `cancelled` | Transaction was cancelled |
 | `error` | Network or polling error |
 
-A payout on `on_hold` is waiting on review and completes on its own. From a `KES`, `TZS`, `RWF`, or `CDF` wallet it also waits for you to confirm the exchange rate on the dashboard; with no answer within 24 hours it ends `cancelled` and the money returns to your wallet. Polling continues automatically; read `transaction?.statusText` for the review sentence.
+A payout on `on_hold` is waiting on review and completes on its own. Polling continues automatically; read `transaction?.statusText` for the review sentence.
 
 ```ts
 payment.on("success", ({ transaction }) => { /* ... */ });
@@ -335,7 +338,7 @@ if (!result.isOk) {
 
 ## Supported Currencies
 
-`USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`
+`USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`, `XAF`
 
 ## Links
 

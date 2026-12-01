@@ -924,6 +924,29 @@ describe("createNylonPay", () => {
       expect(mockSend).toHaveBeenCalled();
     });
 
+    it("collectPayment takes a Republic of Congo amount below the Uganda 500 floor and keeps the number's 0", async () => {
+      mockSend.mockResolvedValue(
+        Ok({ reference: "test-ref", status: "pending" }),
+      );
+
+      const sdk = createNylonPay({
+        apiKey: "npk_test",
+        apiSecret: "nps_test",
+        force: true,
+      });
+
+      await sdk.collectPayment({
+        amount: 100,
+        currency: "XAF",
+        customer: { name: "Test", phoneNumber: "06 123 4567" },
+        description: "Test",
+      });
+
+      const request = mockSend.mock.calls[0][0];
+      expect(request.payload.amount).toBe(100);
+      expect(request.payload.customer.phoneNumber).toBe("242061234567");
+    });
+
     it("collectPayment accepts amount = 500", async () => {
       mockSend.mockResolvedValue(
         Ok({ reference: "test-ref", status: "pending" }),
@@ -1018,7 +1041,7 @@ describe("createNylonPay", () => {
         reference: idempotencyKey,
       });
 
-      // The reference is the idempotency key — retrying with the same reference
+      // The reference is the idempotency key: retrying with the same reference
       // never creates two payouts.
       expect(instance.reference).toBe(idempotencyKey);
     });
@@ -1219,7 +1242,7 @@ describe("createNylonPay", () => {
         },
       });
 
-      // The payment call resolves normally — the hook crash is contained.
+      // The payment call resolves normally. The hook crash is contained.
       const instance = await sdk.collectPayment(baseCollectInput);
       expect(instance).toBeDefined();
       expect(onError).toHaveBeenCalledOnce();
@@ -1575,7 +1598,7 @@ describe("createNylonPay", () => {
         hooks: { afterCollect: { fn: afterCollect, onError: noop } },
       });
 
-      // Local phone, no reference supplied — both are transformed internally.
+      // Local phone, no reference supplied: both are transformed internally.
       await sdk.collectPayment({
         amount: 1000,
         currency: "UGX",
