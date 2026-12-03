@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
+
+Upgrading from 2.2.0.
 
 ### Added
 
@@ -8,6 +10,13 @@
 - `"XAF"` in `Currency` for the Republic of Congo, on MTN and Airtel. Amounts are whole francs. `XAF` has no Nylon minimum, the same as `KES`, `TZS`, `RWF` and `CDF`.
 
 ### Fixed
+
+- A `200` answer that is not valid JSON is now an `INTERNAL` error after one try, with `retryable: false`. Before, it was reported as Nylon being down and the request was sent again.
+- The 10 MB response limit now counts the bytes as they arrive. Before, only the `Content-Length` header was checked, so a chunked response had no limit.
+- A response signature must be exactly 64 lowercase hex characters. Uppercase, or extra characters after a valid signature, are now refused.
+- `testOutcome` accepts `pin_invalid` and `prompt_expired`, the two sandbox outcomes the server already accepted. `FAILURE_CODES` and `SANDBOX_TEST_OUTCOMES` list them, so a transaction that failed with either now has a code your types know.
+- `collectPaymentAndResolve` with `sms` now sends the text. The server ignored it before (needs the matching Nylon Pay server release).
+- README: `wait()` returns `null` when a payment does not succeed, so the example no longer reads `.value` of it. The webhook example uses your webhook secret. Supported currencies list the six that move money.
 
 - `normalizePhone` gives a local `XAF` number the Republic of Congo dial code `242` and keeps its leading `0`: `06 123 4567` becomes `242061234567`. `+242 06 123 4567` passes through as `242061234567`.
 

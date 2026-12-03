@@ -50,4 +50,24 @@ describe("verifyResponseSignature", () => {
       false,
     );
   });
+  it("rejects an uppercase signature: lowercase hex is the one canonical form", () => {
+    const data = { reference: "ref-1", status: "processing" };
+    const signature = signResponse(data, "secret-key");
+
+    expect(
+      verifyResponseSignature(data, signature.toUpperCase(), "secret-key"),
+    ).toBe(false);
+  });
+
+  it("rejects a valid signature followed by junk instead of decoding the front part", () => {
+    const data = { reference: "ref-1", status: "processing" };
+    const signature = signResponse(data, "secret-key");
+
+    expect(verifyResponseSignature(data, `${signature}zz`, "secret-key")).toBe(
+      false,
+    );
+    expect(verifyResponseSignature(data, `${signature}00`, "secret-key")).toBe(
+      false,
+    );
+  });
 });

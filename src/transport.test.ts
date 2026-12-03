@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withRealResponses } from "../tests/helpers/as-real-response";
 import { createCanonicalPayload } from "./signature";
 import { createTransport, parseError } from "./transport";
 
@@ -10,6 +11,7 @@ function signResponse(payload: unknown, secret: string): string {
 }
 
 const mockFetch = vi.fn();
+const fakeFetch = withRealResponses(mockFetch);
 
 /**
  * Mimic the backend: echo the request's nonce inside the SIGNED data. The SDK
@@ -52,7 +54,7 @@ describe("createTransport", () => {
       baseUrl: "https://test.api",
       timeoutMs: 5000,
       maxRetries: 3,
-      fetch: mockFetch,
+      fetch: fakeFetch,
     });
 
   describe("envelope format", () => {
@@ -213,6 +215,60 @@ describe("createTransport", () => {
       if (result.isErr) {
         const error = parseError(result.error);
         expect(error.reason).toBe("INTERNAL");
+      }
+    });
+  });
+
+  describe("a response Nylon answered with but we cannot use", () => {
+    const sendOnce = async () => {
+      const transport = createTestTransport();
+      const sendPromise = transport.send({
+        action: "sdk-collect-payment",
+        payload: {},
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      return sendPromise;
+    };
+
+    it("treats a 200 that is not JSON as a bad response: INTERNAL, sent once, never 'Nylon is down'", async () => {
+      mockFetch.mockResolvedValue(
+        new Response("<html>Bad gateway page</html>", { status: 200 }),
+      );
+
+      const result = await sendOnce();
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.isErr).toBe(true);
+      if (result.isErr) {
+        const error = parseError(result.error);
+        expect(error.reason).toBe("INTERNAL");
+        expect(error.retryable).toBe(false);
+      }
+    });
+
+    it("stops reading a body that grows past the limit even with no Content-Length", async () => {
+      // A chunked answer has no Content-Length, so only counting the bytes
+      // actually received can stop it. 2 chunks of 6 MB pass 10 MB together.
+      const chunk = new Uint8Array(6 * 1024 * 1024).fill(32);
+      let sent = 0;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          sent += 1;
+          controller.enqueue(chunk);
+          if (sent >= 50) {
+            controller.close();
+          }
+        },
+      });
+      mockFetch.mockResolvedValue(new Response(stream, { status: 200 }));
+
+      const result = await sendOnce();
+
+      expect(sent).toBeLessThan(5);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.isErr).toBe(true);
+      if (result.isErr) {
+        expect(parseError(result.error).reason).toBe("INTERNAL");
       }
     });
   });
@@ -428,7 +484,7 @@ describe("createTransport", () => {
         baseUrl: "https://test.api",
         timeoutMs: 50,
         maxRetries: 0,
-        fetch: mockFetch,
+        fetch: fakeFetch,
         onError,
       });
 
@@ -478,7 +534,7 @@ describe("createTransport", () => {
         baseUrl: "https://test.api",
         timeoutMs: 50,
         maxRetries: 0,
-        fetch: mockFetch,
+        fetch: fakeFetch,
         onError,
       });
 
@@ -513,7 +569,7 @@ describe("createTransport", () => {
         baseUrl: "https://test.api",
         timeoutMs: 50,
         maxRetries: 0,
-        fetch: mockFetch,
+        fetch: fakeFetch,
         onError,
       });
 

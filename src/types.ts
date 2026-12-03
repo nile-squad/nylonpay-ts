@@ -63,6 +63,8 @@ export const FAILURE_CODES = [
   "internal_error",
   "limit_exceeded",
   "cancelled",
+  "pin_invalid",
+  "prompt_expired",
 ] as const;
 
 export type FailureCode = (typeof FAILURE_CODES)[number];

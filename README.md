@@ -254,14 +254,14 @@ if (result.isOk) sendEmail(result.value.paymentLink);
 
 ### verifyWebhookSignature
 
-Verify incoming webhook payloads before processing.
+Verify incoming webhook payloads before processing. Use your webhook secret, which is separate from your API secret.
 
 ```ts
 app.post("/webhooks", (req, res) => {
   const isValid = nylonpay.verifyWebhookSignature({
     payload: req.rawBody,
     signature: req.headers["x-nylon-signature"],
-    secret: "nps_...",
+    secret: process.env.NYLONPAY_WEBHOOK_SECRET,
   });
 
   if (!isValid) return res.status(401).send("Invalid signature");
@@ -307,16 +307,14 @@ if (tx.isOk && tx.value.delayed && tx.value.status === "pending") {
 
 Set `maxPollDurationMs` when you want to bound the total wait time.
 
-Use `safeTry` from `slang-ts` to handle the promise without try/catch:
+`wait()` resolves with the transaction when the payment succeeds and with `null` when it fails, is cancelled or cannot be completed. Listen for `failed` and `error` to learn why:
 
 ```ts
-import { safeTry } from "slang-ts";
-
-const result = await safeTry(() => payment.wait());
-if (result.isOk) {
-  console.log("paid:", result.value.reference);
+const tx = await payment.wait();
+if (tx) {
+  console.log("paid:", tx.reference);
 } else {
-  console.log("failed or timed out:", result.error);
+  console.log("not paid, see the failed or error event");
 }
 ```
 
@@ -338,7 +336,7 @@ if (!result.isOk) {
 
 ## Supported Currencies
 
-`USD`, `EUR`, `GBP`, `KES`, `UGX`, `TZS`, `RWF`, `CDF`, `XAF`
+Payments move in `UGX`, `KES`, `TZS`, `RWF`, `CDF` and `XAF`.
 
 ## Links
 

@@ -16,6 +16,7 @@ import { createCanonicalPayload, createSignature } from "../../src/signature";
 import { createTransport } from "../../src/transport";
 import { verifyResponseSignature } from "../../src/verify-response";
 import { verifyWebhookSignature } from "../../src/verify-webhook";
+import { withRealResponses } from "../helpers/as-real-response";
 
 const SECRET = "nps_test_secret";
 
@@ -225,7 +226,7 @@ describe("SDK security suite", () => {
         baseUrl: "https://test.api",
         timeoutMs: 5000,
         maxRetries: 0,
-        fetch: fetchImpl,
+        fetch: withRealResponses(fetchImpl),
       });
 
     it("S10: rejects a success response with a MISSING signature (no fail-open)", async () => {

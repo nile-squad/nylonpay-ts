@@ -16,6 +16,7 @@ import {
   GATEWAY_DOWN_STATUSES,
   unreachableSdkError,
 } from "./reachability";
+import { readBoundedBody } from "./read-bounded-body";
 import {
   DEFAULT_BASE_URL,
   DEFAULT_MAX_RETRIES,
@@ -388,7 +389,14 @@ export function createTransport({
 
           let errorMessage = `HTTP ${statusCode}`;
           try {
-            const errorBody = await response.json();
+            const errorText = await readBoundedBody(
+              response,
+              MAX_RESPONSE_BYTES,
+            );
+            if (!errorText.ok) {
+              throw new Error("Error body over the size limit");
+            }
+            const errorBody = JSON.parse(errorText.text);
             if (
               errorBody &&
               typeof errorBody === "object" &&
@@ -417,13 +425,10 @@ export function createTransport({
           );
         }
 
-        const responseBody = await response.json();
-
-        if (
-          !responseBody ||
-          typeof responseBody !== "object" ||
-          !("status" in responseBody)
-        ) {
+        // Nylon answered, so it is up: a body that is too big or not JSON is a
+        // bad response, never "unreachable". It is not retried, because the
+        // request may already have been acted on.
+        const invalidResponse = (): Promise<Result<T, string>> => {
           cleanup();
           return returnError(
             buildSdkError({
@@ -432,6 +437,25 @@ export function createTransport({
               retryable: false,
             }),
           );
+        };
+
+        const body = await readBoundedBody(response, MAX_RESPONSE_BYTES);
+        if (!body.ok) {
+          return invalidResponse();
+        }
+        let responseBody: unknown;
+        try {
+          responseBody = JSON.parse(body.text);
+        } catch {
+          return invalidResponse();
+        }
+
+        if (
+          !responseBody ||
+          typeof responseBody !== "object" ||
+          !("status" in responseBody)
+        ) {
+          return invalidResponse();
         }
 
         const { status, message, data } = responseBody as {
