@@ -15,6 +15,12 @@ export function ensureLocalIntegrationAdmin(): void {
   if (!process.env.NYLONPAY_BASE_URL?.includes("localhost")) {
     return;
   }
+  if (process.env.NYLONPAY_SKIP_ADMIN_SEED === "1") {
+    // The admin was seeded out of band (the spawn cannot open the local
+    // database while the backend under test owns it).
+    ensuredLocalAdmin = true;
+    return;
+  }
   if (
     !(
       process.env.NYLONPAY_INTEGRATION_ADMIN_PASSWORD ??
