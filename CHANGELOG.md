@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.1
+
+Upgrading from 2.3.0.
+
+### Fixed
+
+- The package manifest now says `node >=22`. The 2.3.0 changelog already
+  required Node.js 22, but 2.3.0 was packaged before that landed in
+  `package.json`, so the published 2.3.0 manifest still read `node >=18`.
+  No code changed.
+
 ## 2.3.0
 
 Upgrading from 2.2.0.
@@ -8,7 +19,8 @@ Upgrading from 2.2.0.
 
 - Requires Node.js 22 or newer (package.json `engines`). Node 18 reached end of
   life in April 2025 and Node 20 in April 2026; neither gets security fixes any
-  more, and this SDK carries payment credentials.
+  more, and this SDK carries payment credentials. (The manifest line ships in
+  2.3.1; 2.3.0 was packaged just before it landed.)
 
 ### Added
 
