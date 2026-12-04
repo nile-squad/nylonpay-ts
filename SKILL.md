@@ -5,7 +5,8 @@ description: Use when integrating Nylon Pay into a server-side TypeScript/JavaSc
 
 # Nylon Pay TypeScript SDK
 
-Server-side SDK for Nylon Pay. ESM + CJS, Node.js 18+. Published as
+Server-side SDK for Nylon Pay. ESM + CJS, Node.js 22+ (the current maintenance
+LTS; Node 18 and 20 are end of life and get no security fixes). Published as
 `@nile-squad/nylonpay-ts`.
 
 Integration flows (language-agnostic):

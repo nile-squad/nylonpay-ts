@@ -4,6 +4,12 @@
 
 Upgrading from 2.2.0.
 
+### Changed
+
+- Requires Node.js 22 or newer (package.json `engines`). Node 18 reached end of
+  life in April 2025 and Node 20 in April 2026; neither gets security fixes any
+  more, and this SDK carries payment credentials.
+
 ### Added
 
 - `sms: { message }` on `collectPayment` and `collectPaymentAndResolve` sends your own text to the payer when the payment succeeds. The text is 1 to 160 characters after trimming, else a `validation` error. Each SMS costs 50 UGX from your main UGX wallet. If the wallet is short or SMS is unavailable for your account, the SMS is skipped and nothing is charged. With SMS Notifications on, your text replaces the standard success SMS. Sandbox payments never send. New exported type `CollectSms`.
