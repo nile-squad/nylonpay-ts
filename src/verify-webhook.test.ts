@@ -39,6 +39,16 @@ describe("verifyWebhookSignature", () => {
     ).toBe(false);
   });
 
+  it("returns false for an empty secret, which anyone could sign with", () => {
+    const raw = body();
+    for (const hash of ["sha256", "sha512"]) {
+      const signature = createHmac(hash, "").update(raw).digest("hex");
+      expect(
+        verifyWebhookSignature({ payload: raw, signature, secret: "" }),
+      ).toBe(false);
+    }
+  });
+
   it("returns false for a tampered payload", () => {
     const signed = body({ event: "collection.completed" });
     const tampered = body({ event: "collection.failed" });

@@ -261,7 +261,7 @@ app.post("/webhooks", (req, res) => {
   const isValid = nylonpay.verifyWebhookSignature({
     payload: req.rawBody,
     signature: req.headers["x-nylon-signature-v2"],
-    secret: process.env.NYLONPAY_WEBHOOK_SECRET ?? "",
+    secret: process.env.NYLONPAY_WEBHOOK_SECRET!,
   });
 
   if (!isValid) return res.status(401).send("Invalid signature");

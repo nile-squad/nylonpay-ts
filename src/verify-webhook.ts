@@ -93,6 +93,11 @@ function extractSignedTimestampMs(payloadString: string): number | null {
  */
 export function verifyWebhookSignature(input: VerifyWebhookInput): boolean {
   try {
+    // An empty secret would let anyone sign a webhook that passes
+    if (!input.secret) {
+      return false;
+    }
+
     const payloadBytes = toPayloadBytes(input.payload);
 
     // One canonical signature: lowercase hex, byte-for-byte what Nylon Pay
