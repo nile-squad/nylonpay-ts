@@ -18,7 +18,6 @@
  * const payment = await nylonpay.collectPayment({
  *   amount: 10000,
  *   currency: "UGX",
- *   reference: "ORDER-2026-001",
  *   method: "mobileMoney",
  *   description: "Mobile money payment",
  *   customer: { name: "John", phoneNumber: "+256700000000" },
@@ -28,8 +27,19 @@
  * ```
  */
 
+// Read-only client for balances and totals
+export { createNylonMetrics } from "./create-nylon-metrics";
 // Factory function - main entry point
 export { createNylonPay } from "./create-nylon-pay";
+export type {
+  AccountBalance,
+  AverageProcessingTime,
+  MerchantMetrics,
+  MonthlyLimit,
+  NylonMetrics,
+  NylonMetricsConfig,
+  WalletMetrics,
+} from "./metrics-types";
 export { DEFAULT_BASE_URL, LEGACY_BASE_URL } from "./sdk.config";
 // Error utilities
 export { createSdkError, parseError } from "./transport";

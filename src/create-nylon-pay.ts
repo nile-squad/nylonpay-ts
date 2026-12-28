@@ -18,6 +18,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { checkCredentials } from "./check-credentials";
 import { createSdkInstance, type NylonPaySdk } from "./sdk";
 import {
   DEFAULT_BASE_URL,
@@ -42,18 +43,7 @@ const instances = new Map<string, NylonPaySdk>();
  * @throws Error if required config is missing or invalid
  */
 export function createNylonPay(config: NylonPayConfig): NylonPaySdk {
-  if (!config.apiKey) {
-    throw new Error("apiKey is required");
-  }
-  if (!config.apiKey.startsWith("npk_")) {
-    throw new Error('apiKey must start with "npk_"');
-  }
-  if (!config.apiSecret) {
-    throw new Error("apiSecret is required");
-  }
-  if (!config.apiSecret.startsWith("nps_")) {
-    throw new Error('apiSecret must start with "nps_"');
-  }
+  checkCredentials(config);
 
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   // Include a hash of the secret in the cache key so rotating apiSecret in a

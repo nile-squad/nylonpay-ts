@@ -563,7 +563,7 @@ export function createTransport({
  *
  * @example
  * ```ts
- * const result = await sdk.getStatus({ reference: "ORDER-2026-001" });
+ * const result = await sdk.getStatus({ reference: payment.reference });
  * if (!result.isOk) {
  *   const error = parseError(result.error);
  *   console.log(error.reason, error.message);

@@ -18,8 +18,8 @@ npm install @nile-squad/nylonpay-ts
 import { createNylonPay } from "@nile-squad/nylonpay-ts";
 
 const nylonpay = createNylonPay({
-  apiKey: "npk_test_...",
-  apiSecret: "nps_test_...",
+  apiKey: "npk_...",
+  apiSecret: "nps_...",
   onError: (error) => {
     if (error.reason === "SERVICES_DOWN") {
       pausePaymentAttempts(error.message);
@@ -68,7 +68,7 @@ const payment = await nylonpay.collectPayment({
   customer: { name: "Jane", phoneNumber: "+256700000000" },
   description: "Order #1234",
   method: "mobileMoney",
-  reference: "550e8400-e29b-41d4-a716-446655440000",
+  reference: crypto.randomUUID(), // one per payment. Save it with the order
 });
 
 payment.on("success", ({ transaction }) => { /* ... */ });
@@ -254,19 +254,70 @@ if (result.isOk) sendEmail(result.value.paymentLink);
 
 ### verifyWebhookSignature
 
-Verify incoming webhook payloads before processing. Use your webhook secret, which is separate from your API secret.
+Verify incoming webhook payloads before processing. The signature is the value of the `x-nylon-signature-v2` header, or of `x-nylon-signature`. Use your webhook secret, which is separate from your API secret.
 
 ```ts
 app.post("/webhooks", (req, res) => {
   const isValid = nylonpay.verifyWebhookSignature({
     payload: req.rawBody,
-    signature: req.headers["x-nylon-signature"],
-    secret: process.env.NYLONPAY_WEBHOOK_SECRET,
+    signature: req.headers["x-nylon-signature-v2"],
+    secret: process.env.NYLONPAY_WEBHOOK_SECRET ?? "",
   });
 
   if (!isValid) return res.status(401).send("Invalid signature");
 });
 ```
+
+## Metrics
+
+Read your balances and totals from your own system: the same figures as the
+balance card on your dashboard. Metrics have their own client and their own kind
+of key. Create the key under **API Settings** on your dashboard, with the type
+**Metrics (read only)**. Owners and admins can create one, and it is a live key.
+
+```ts
+import { createNylonMetrics } from "@nile-squad/nylonpay-ts";
+
+const metrics = createNylonMetrics({
+  apiKey: process.env.NYLONPAY_METRICS_KEY!,
+  apiSecret: process.env.NYLONPAY_METRICS_SECRET!,
+});
+
+const result = await metrics.getMetrics();
+
+if (result.isOk) {
+  for (const wallet of result.value.wallets) {
+    console.log(wallet.currency, wallet.balance);
+  }
+}
+```
+
+**Read once every 5 minutes.** The limit is shared by every metrics key of your
+business. A request inside that time fails with the reason `RATE_LIMIT`, and the
+message says how long to wait. Save the answer and show it from your own system
+in between.
+
+Each wallet carries:
+
+| Field | Description |
+|---|---|
+| `country`, `currency` | Which wallet this is |
+| `balance` | The balance your dashboard shows for the wallet |
+| `netCollected` | What came in, less the fees you paid on it |
+| `netPaidOut` | What went out in payouts, with their fees |
+| `netWithdrawn` | What you withdrew, with its fees |
+| `feesPaid` | Every Nylon Pay fee on the wallet |
+| `averageProcessingTimeMs` | `all`, `successful` and `failed`, in milliseconds. `null` while no payment has finished that way |
+| `monthlyLimit` | `limit`, `used`, `reached` and `resetsAt`. `null` on a wallet with no monthly limit |
+| `accounts` | The accounts under the wallet: `id`, `name`, `status`, `currency`, `balance` |
+
+Amounts are decimal text in the wallet's own currency, for example `"1250000"` or
+`"18.75"`. The totals cover the life of the wallet. `readAt` on the answer is
+when the figures were read.
+
+`createNylonMetrics` takes `apiKey`, `apiSecret`, `baseUrl`, `timeoutMs` and
+`onError`, with the same defaults as `createNylonPay`. `getMetrics` sends one
+request and reports the outcome.
 
 ## PaymentInstance Events
 

@@ -1,5 +1,5 @@
 /**
- * Canonical SDK security test suite (spec §Security Tests, S1–S14).
+ * Canonical SDK security test suite (spec §Security Tests, S1–S22).
  *
  * Every Nylon Pay SDK implementation MUST cover these behaviors. They are the
  * cross-language contract for the SDK's cryptographic surface: request signing,
@@ -9,6 +9,7 @@
 
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { createNylonMetrics } from "../../src/create-nylon-metrics";
 import { createNylonPay } from "../../src/create-nylon-pay";
 import { generateFingerprint } from "../../src/fingerprint";
 import { generateNonce } from "../../src/nonce";
@@ -17,6 +18,7 @@ import { createTransport } from "../../src/transport";
 import { verifyResponseSignature } from "../../src/verify-response";
 import { verifyWebhookSignature } from "../../src/verify-webhook";
 import { withRealResponses } from "../helpers/as-real-response";
+import { sentHeaders, signData, signedAnswer } from "../helpers/signed-answer";
 
 const SECRET = "nps_test_secret";
 
@@ -406,6 +408,81 @@ describe("SDK security suite", () => {
           signature,
           secret: SECRET,
         }),
+      ).toBe(false);
+    });
+  });
+
+  describe("S22: the metrics client is held to the same checks", () => {
+    const data = {
+      readAt: "2026-12-27T09:30:00.000Z",
+      wallets: [{ country: "UG", currency: "UGX", balance: "1250000" }],
+    };
+
+    const readMetrics = (answer: (options: RequestInit) => Response) =>
+      createNylonMetrics({
+        apiKey: "npk_metrics",
+        apiSecret: SECRET,
+        baseUrl: "https://test.api",
+        fetch: async (_url, options) => answer(options as RequestInit),
+      }).getMetrics();
+
+    const expectRefused = async (
+      answer: (options: RequestInit) => Response,
+    ): Promise<void> => {
+      const result = await readMetrics(answer);
+      expect(result.isErr).toBe(true);
+      if (result.isErr) {
+        expect(result.error).toContain('"reason":"INTERNAL"');
+        expect(result.error).not.toContain("1250000");
+      }
+    };
+
+    it("accepts a signed answer to this request", async () => {
+      const result = await readMetrics((options) =>
+        signedAnswer({ data, secret: SECRET, options }),
+      );
+      expect(result.isOk).toBe(true);
+    });
+
+    it("rejects an answer with a missing signature", async () => {
+      await expectRefused((options) =>
+        Response.json({
+          status: true,
+          message: "OK",
+          data: {
+            ...data,
+            _requestNonce: sentHeaders(options)["x-nylon-nonce"],
+          },
+        }),
+      );
+    });
+
+    it("rejects an answer signed with another secret", async () => {
+      await expectRefused((options) =>
+        signedAnswer({ data, secret: "nps_attacker", options }),
+      );
+    });
+
+    it("rejects a signed answer to another request", async () => {
+      const older = { ...data, _requestNonce: "0".repeat(32) };
+      await expectRefused(() =>
+        Response.json({
+          status: true,
+          message: "OK",
+          data: { ...older, _responseSignature: signData(older, SECRET) },
+        }),
+      );
+    });
+
+    it("never shows the secret on its surface", () => {
+      const secret = "nps_super_secret_do_not_leak";
+      const metrics = createNylonMetrics({
+        apiKey: "npk_metrics",
+        apiSecret: secret,
+      });
+      expect(JSON.stringify(metrics)).not.toContain(secret);
+      expect(
+        Object.values(metrics).some((value) => String(value).includes(secret)),
       ).toBe(false);
     });
   });

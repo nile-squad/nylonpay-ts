@@ -450,9 +450,8 @@ export type PhoneVerification = {
 };
 
 /**
- * Response from creating an invoice. `paymentLink` is the URL emailed
- * to the customer; `invoiceNumber` is the human-readable invoice
- * identifier.
+ * Response from creating an invoice. `paymentLink` is the page to share
+ * with the customer; `id` tells one invoice from another.
  */
 export type InvoiceResponse = {
   id: string;
@@ -464,7 +463,7 @@ export type InvoiceResponse = {
   url?: string;
   amount: string;
   currency: string;
-  /** `"issued"` when created. Transitions to `"paid"` once the customer pays. */
+  /** `"initiated"` when created. A webhook tells you when the customer pays. */
   status: string;
 };
 
@@ -751,7 +750,7 @@ export type TransportResult<T> = Result<T, string>;
  * @example
  * ```ts
  * payment.on("success", (data: EventData) => {
- *   console.log(data.reference);              // "ORDER-2026-001"
+ *   console.log(data.reference);              // "550e8400-e29b-41d4-a716-446655440000"
  *   console.log(data.transaction?.id);
  *   console.log(data.timestamp);              // "2026-05-30T12:00:00.000Z"
  * });
@@ -927,7 +926,7 @@ export interface NylonPaySdk {
    *   amount: 50000,
    *   currency: "UGX",
    *   customer: { name: "Jane", phoneNumber: "+256700000000" },
-   *   destination: { accountHolderName: "Jane Doe", accountNumber: "123456" },
+   *   destination: { accountHolderName: "Jane Doe", accountNumber: "123456", phone: "+256700000000" },
    *   description: "Refund for order #1234",
    * });
    *
@@ -946,7 +945,7 @@ export interface NylonPaySdk {
    *   amount: 50000,
    *   currency: "UGX",
    *   customer: { name: "Jane", phoneNumber: "+256700000000" },
-   *   destination: { accountHolderName: "Jane Doe", accountNumber: "123456" },
+   *   destination: { accountHolderName: "Jane Doe", accountNumber: "123456", phone: "+256700000000" },
    *   description: "Refund",
    * });
    * ```
@@ -974,7 +973,7 @@ export interface NylonPaySdk {
    *
    * @example
    * ```ts
-   * const result = await nylonpay.getStatus({ reference: "ORDER-2026-001" });
+   * const result = await nylonpay.getStatus({ reference: payment.reference });
    * if (result.isOk) console.log(result.value.status); // "successful"
    * ```
    */
@@ -987,7 +986,7 @@ export interface NylonPaySdk {
    *
    * @example
    * ```ts
-   * const result = await nylonpay.getTransaction({ reference: "ORDER-2026-001" });
+   * const result = await nylonpay.getTransaction({ reference: payment.reference });
    * if (result.isOk) console.log(result.value.failureReason);
    * ```
    */

@@ -1,6 +1,6 @@
 {
   "name": "@nile-squad/nylonpay-ts",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Nylon Pay SDK for merchant integrations",
   "keywords": [
     "nylonpay",
@@ -67,7 +67,7 @@
     "dotenv": "^17.3.1",
     "tsup": "^8.4.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.7"
   },
   "engines": {
     "node": ">=22"

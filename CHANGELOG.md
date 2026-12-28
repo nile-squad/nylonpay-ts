@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+
+Upgrading from 2.3.1.
+
+### Added
+
+- `createNylonMetrics({ apiKey, apiSecret })` returns a client with one operation, `getMetrics()`: every wallet in your business with its balance, totals, average processing times, monthly limit and accounts, the same figures as the balance card on your dashboard. It takes a key of the type **Metrics (read only)**, created under API Settings. Nylon Pay answers once every 5 minutes for each business; sooner returns `RATE_LIMIT`. Amounts are decimal strings. New exported types: `NylonMetrics`, `NylonMetricsConfig`, `MerchantMetrics`, `WalletMetrics`, `AccountBalance`, `MonthlyLimit` and `AverageProcessingTime`.
+- `verifyWebhookSignature` accepts the longer HMAC-SHA-512 signature (128 lowercase hex characters) that every webhook carries in `x-nylon-signature-v2`, beside the one in `x-nylon-signature`. Response checks accept both lengths too.
+
 ## 2.3.1
 
 Upgrading from 2.3.0.

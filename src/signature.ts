@@ -96,7 +96,10 @@ export function createSignaturePayload(input: {
  * @param input.secret - API secret for signing
  * @returns Hex-encoded HMAC-SHA256 signature
  */
+export type SignatureAlgorithm = "sha256" | "sha512";
+
 export function createSignature(input: {
+  algorithm?: SignatureAlgorithm;
   fingerprint: string;
   nonce: string;
   payload: unknown;
@@ -104,8 +107,23 @@ export function createSignature(input: {
   timestamp: string;
 }): string {
   const payload = createSignaturePayload(input);
+  const alg = input.algorithm ?? "sha256";
 
-  return createHmac("sha256", input.secret).update(payload).digest("hex");
+  return createHmac(alg, input.secret).update(payload).digest("hex");
+}
+
+/**
+ * Create a post-quantum-aligned HMAC-SHA-512 (v2, 128-hex-char) signature
+ * for SDK requests using rotated/v2 API credentials.
+ */
+export function createSignatureV2(input: {
+  fingerprint: string;
+  nonce: string;
+  payload: unknown;
+  secret: string;
+  timestamp: string;
+}): string {
+  return createSignature({ ...input, algorithm: "sha512" });
 }
 
 /**

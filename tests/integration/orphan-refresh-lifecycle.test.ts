@@ -13,7 +13,7 @@ const IN_FLIGHT = ["pending", "processing"] as const;
 const INTEGRATION_LONG_PENDING_DESCRIPTION = "integration-long-pending";
 
 describe("orphan refresh lifecycle (live SDK)", () => {
-  it("I20: collectPayment creates a pending collection with no failure reason", async () => {
+  it("collectPayment creates a pending collection with no failure reason", async () => {
     const sdk = createTestSdk();
     const reference = crypto.randomUUID();
 
@@ -23,7 +23,8 @@ describe("orphan refresh lifecycle (live SDK)", () => {
       customer: { name: "Orphan Refresh Test", phoneNumber: TEST_PHONE },
       // Without this, the sandbox provider resolves fast at random (its normal
       // behavior) and this assertion races it — flaking whenever it resolves
-      // to "successful" before the read below. Pin it pending like I22 does.
+      // to "successful" before the read below. Pin it pending, as the admin
+      // refresh test below does.
       description: INTEGRATION_LONG_PENDING_DESCRIPTION,
       reference,
     });
@@ -40,7 +41,7 @@ describe("orphan refresh lifecycle (live SDK)", () => {
     expect(tx.value.type).toBe("collection");
   });
 
-  it("I21: getStatus and getTransaction agree after a status read", async () => {
+  it("getStatus and getTransaction agree after a status read", async () => {
     const sdk = createTestSdk();
     const reference = crypto.randomUUID();
 
@@ -48,7 +49,7 @@ describe("orphan refresh lifecycle (live SDK)", () => {
       amount: RUN_AMOUNT + 1,
       currency: "UGX",
       customer: { name: "Orphan Refresh Test", phoneNumber: TEST_PHONE },
-      // Pinned pending for the same reason I20 pins it: the sandbox resolves on
+      // Pinned pending for the same reason as the test above: the sandbox resolves on
       // a random 800-2500ms delay, so an unpinned transaction can flip between
       // the two reads below and fail a parity check with nothing wrong. What is
       // under test is that the two endpoints AGREE, not which status they agree
@@ -89,7 +90,7 @@ describe.skipIf(!hasAdminCredentials)(
       adminSessionToken = await loginIntegrationAdmin();
     }, 60_000);
 
-    it("I22: admin refresh on a young pending collection leaves SDK status pending", async () => {
+    it("admin refresh on a young pending collection leaves SDK status pending", async () => {
       const sdk = createTestSdk();
       const reference = crypto.randomUUID();
 

@@ -1,6 +1,6 @@
 ---
 name: nylonpay-ts
-description: Use when integrating Nylon Pay into a server-side TypeScript/JavaScript app, collecting payments, sending payouts, checking transaction status, verifying phone numbers, creating hosted invoices, or verifying webhook signatures via the @nile-squad/nylonpay-ts SDK.
+description: Use when integrating Nylon Pay into a server-side TypeScript/JavaScript app, collecting payments, sending payouts, checking transaction status, verifying phone numbers, creating hosted invoices, reading balances and totals, or verifying webhook signatures via the @nile-squad/nylonpay-ts SDK.
 ---
 
 # Nylon Pay TypeScript SDK
@@ -87,6 +87,7 @@ console.log(result.value.status);
 | Pre-validate a phone / get name | `verifyPhone` | `Result` |
 | Hosted payment link (cards, Level 2 KYC) | `createInvoice` | `Result` with `.paymentLink` |
 | Authenticate an incoming webhook | `verifyWebhookSignature` | `boolean` |
+| Read balances and totals | `getMetrics` on the metrics client | `Result` with `.wallets` |
 
 Prefer `*AndResolve` for simple request/response flows. Use the event-driven
 `PaymentInstance` when you need progressive status updates.
@@ -100,8 +101,7 @@ const payment = await nylonpay.collectPayment({
   customer: { name: "Jane", phoneNumber: "+256700000000" },
   description: "Order #1234",
   method: "mobileMoney",
-  // optional; omit to auto-generate a UUID v4
-  reference: "550e8400-e29b-41d4-a716-446655440000",
+  reference: crypto.randomUUID(), // one per payment. Save it with the order
 });
 
 payment.on("success", ({ transaction }) => fulfillOrder(transaction));
@@ -123,11 +123,36 @@ Verify the signature on the **raw request body** before trusting any webhook:
 ```ts
 const isValid = nylonpay.verifyWebhookSignature({
   payload: req.rawBody, // raw bytes/string, not re-serialized JSON
-  signature: req.headers["x-nylon-signature"],
+  signature: req.headers["x-nylon-signature-v2"],
   secret: process.env.NYLONPAY_WEBHOOK_SECRET!,
 });
 if (!isValid) return res.status(401).send("Invalid signature");
 ```
+
+## Metrics
+
+Balances and totals come from a separate client with its own kind of key, type
+**Metrics (read only)** under API Settings on the dashboard:
+
+```ts
+import { createNylonMetrics } from "@nile-squad/nylonpay-ts";
+
+const metrics = createNylonMetrics({
+  apiKey: process.env.NYLONPAY_METRICS_KEY!,
+  apiSecret: process.env.NYLONPAY_METRICS_SECRET!,
+});
+const result = await metrics.getMetrics();
+if (result.isOk) saveBalances(result.value.wallets, result.value.readAt);
+```
+
+- Live only. A payment key or a sandbox key on this client returns `AUTH`, and so
+  does a metrics key on `createNylonPay`.
+- One read every 5 minutes for each business. Sooner returns `RATE_LIMIT`. Read on
+  a schedule, save the answer, and show the saved copy.
+- Amounts are decimal strings such as `"18.75"`. Keep them as strings or use a
+  decimal library; `Number()` can lose cents.
+- An account `status` is `"active"` or `"suspended"` today. Treat any other value
+  as not active.
 
 ## Gotchas
 

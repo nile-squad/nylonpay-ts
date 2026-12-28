@@ -95,17 +95,26 @@ export function verifyWebhookSignature(input: VerifyWebhookInput): boolean {
   try {
     const payloadBytes = toPayloadBytes(input.payload);
 
-    const expectedSignature = createHmac("sha256", input.secret)
-      .update(payloadBytes)
-      .digest("hex");
-
     // One canonical signature: lowercase hex, byte-for-byte what Nylon Pay
-    // sends in `x-nylon-signature`. Comparing decoded bytes alone would also
-    // accept uppercase hex, the same value spelled a second way, so the
-    // canonical form is enforced explicitly, matching the Python SDK.
+    // sends in `x-nylon-signature-v2` (128-char HMAC-SHA-512) or legacy
+    // `x-nylon-signature` (64-char HMAC-SHA-256).
     if (input.signature !== input.signature.toLowerCase()) {
       return false;
     }
+
+    const algorithm =
+      input.signature.length === 128
+        ? "sha512"
+        : input.signature.length === 64
+          ? "sha256"
+          : null;
+    if (!algorithm) {
+      return false;
+    }
+
+    const expectedSignature = createHmac(algorithm, input.secret)
+      .update(payloadBytes)
+      .digest("hex");
 
     const providedBuffer = Buffer.from(input.signature, "hex");
     const expectedBuffer = Buffer.from(expectedSignature, "hex");

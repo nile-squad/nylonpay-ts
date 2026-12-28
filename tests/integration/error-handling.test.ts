@@ -82,14 +82,15 @@ describe("error handling", () => {
     ).rejects.toThrow("at least 500");
   });
 
-  // Live-only: invalid credentials produce an auth error (not testable in sandbox
-  // because we can't create bad-but-valid-looking keys without the secret)
-  it.skipIf(!isLiveMode)(
+  // Live only, with a key that was revoked in the dashboard
+  const revokedKey = process.env.NYLONPAY_REVOKED_API_KEY ?? "";
+  const revokedSecret = process.env.NYLONPAY_REVOKED_API_SECRET ?? "";
+  it.skipIf(!(isLiveMode && revokedKey && revokedSecret))(
     "I15: a revoked API key surfaces an auth error event (live only)",
     async () => {
       const sdk = createNylonPay({
-        apiKey: "npk_revoked000000000000000000000",
-        apiSecret: "nps_revoked00000000000000000000000000000000000000000",
+        apiKey: revokedKey,
+        apiSecret: revokedSecret,
         baseUrl: TEST_BASE_URL,
         force: true,
       });

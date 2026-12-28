@@ -69,6 +69,7 @@ export const SDK_ACTIONS = {
   listTransactions: "sdk-list-transactions",
   verifyPhone: "sdk-verify-phone",
   createInvoice: "sdk-create-invoice",
+  getMetrics: "sdk-get-metrics",
 } as const;
 
 /** HTTP status codes that trigger retries */
